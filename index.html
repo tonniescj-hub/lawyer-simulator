@@ -1,0 +1,2617 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚖️ 律师咨询模拟器（测试版）v4.6</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #e0e0e0;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* 头部 */
+        header {
+            text-align: center;
+            padding: 30px 0 20px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            color: #ffd700;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+        }
+
+        header p {
+            color: #a0a0a0;
+            font-size: 1.1rem;
+        }
+
+        /* 设置面板 */
+        .settings-panel {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .settings-panel h3 {
+            color: #ffd700;
+            margin-bottom: 16px;
+            font-size: 1.1rem;
+        }
+
+        .api-input {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(0, 0, 0, 0.3);
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .api-input:focus {
+            outline: none;
+            border-color: #ffd700;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            color: #1a1a2e;
+            font-weight: bold;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 0.88rem;
+        }
+
+        /* 游戏结束后固定底部栏 */
+        .game-end-bar {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 500;
+            background: rgba(26,26,46,0.9);
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,215,0,0.2);
+            backdrop-filter: blur(8px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+        }
+
+        /* 游戏区域 */
+        .game-area {
+            display: none;
+        }
+
+        .game-area.active {
+            display: block;
+        }
+
+        /* 案件选择 */
+        .case-selection {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .case-card {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .case-card:hover {
+            border-color: #ffd700;
+            transform: translateX(5px);
+        }
+
+        .case-card h4 {
+            color: #ffd700;
+            margin-bottom: 8px;
+            font-size: 1.2rem;
+        }
+
+        .case-card .meta {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 12px;
+            font-size: 0.9rem;
+            color: #a0a0a0;
+        }
+
+        .case-card p {
+            color: #888;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .difficulty {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+
+        .diff-easy { background: #4caf50; color: #fff; }
+        .diff-medium { background: #ff9800; color: #fff; }
+        .diff-hard { background: #f44336; color: #fff; }
+
+        /* ===== 主游戏三栏布局 ===== */
+        .game-main {
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        /* 左侧提示栏 */
+        .hint-sidebar {
+            width: 240px;
+            flex-shrink: 0;
+        }
+
+        .hint-box {
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+
+        .hint-box-header {
+            padding: 10px 14px;
+            background: rgba(255, 215, 0, 0.08);
+            border-bottom: 1px solid rgba(255,215,0,0.15);
+            font-size: 0.85rem;
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        .hint-list {
+            list-style: none;
+            padding: 10px 0;
+        }
+
+        .hint-list li {
+            padding: 7px 14px;
+            font-size: 0.82rem;
+            color: #bbb;
+            line-height: 1.5;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            position: relative;
+            padding-left: 26px;
+        }
+
+        .hint-list li::before {
+            content: "→";
+            position: absolute;
+            left: 10px;
+            color: #ffd700;
+            font-size: 0.75rem;
+        }
+
+        .hint-list li:last-child {
+            border-bottom: none;
+        }
+
+        /* 进阶提示 */
+        .hidden-hints {
+            display: none;
+        }
+
+        .hidden-hints.open {
+            display: block;
+        }
+
+        /* 进阶提示：锁定状态（灰色） */
+        .hint-list li.locked {
+            color: #666;
+        }
+
+        .hint-list li.locked .lock-icon {
+            margin-right: 4px;
+        }
+
+        /* 进阶提示：已解锁状态（金色） */
+        .hint-list li.unlocked {
+            color: #ffd700;
+            background: rgba(255,215,0,0.07);
+        }
+
+        .hint-list li.unlocked .lock-icon {
+            margin-right: 4px;
+        }
+
+        .toggle-hints-btn {
+            width: 100%;
+            padding: 8px;
+            background: rgba(255,215,0,0.08);
+            border: 1px solid rgba(255,215,0,0.2);
+            border-radius: 8px;
+            color: #ffd700;
+            font-size: 0.82rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .toggle-hints-btn:hover {
+            background: rgba(255,215,0,0.15);
+        }
+
+        /* 中间聊天区 */
+        .chat-wrap {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .chat-container {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .chat-header {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 14px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .chat-header .case-info h4 {
+            color: #ffd700;
+            margin-bottom: 4px;
+            font-size: 1rem;
+        }
+
+        .chat-header .case-info span {
+            font-size: 0.85rem;
+            color: #a0a0a0;
+        }
+
+        .score-panel {
+            display: flex;
+            gap: 16px;
+            font-size: 0.85rem;
+        }
+
+        .score-item {
+            text-align: center;
+        }
+
+        .score-item .label {
+            color: #888;
+            font-size: 0.75rem;
+        }
+
+        .score-item .value {
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        .chat-messages {
+            height: 520px;
+            overflow-y: auto;
+            padding: 16px;
+            scroll-behavior: smooth;
+        }
+
+        .message {
+            margin-bottom: 14px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.client {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+        }
+
+        .message.lawyer {
+            display: flex;
+            flex-direction: row-reverse;
+            gap: 10px;
+            align-items: flex-start;
+        }
+
+        .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+
+        .avatar.client {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+        }
+
+        .avatar.lawyer {
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            color: #1a1a2e;
+        }
+
+        .message-content {
+            max-width: 75%;
+            padding: 12px 16px;
+            border-radius: 14px;
+            line-height: 1.65;
+            font-size: 0.92rem;
+        }
+
+        /* 王丽情绪标签 */
+        .client-mood {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.72rem;
+            margin-bottom: 4px;
+            transition: all 0.4s ease;
+        }
+
+        /* 情绪进度条 */
+        .emotion-bar-wrap {
+            width: 100%;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-bottom: 6px;
+        }
+        .emotion-bar-fill {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 0.5s ease, background 0.5s ease;
+        }
+
+        /* 情绪状态颜色 */
+        .mood-collapse { background: rgba(231,76,60,0.3); color: #e74c3c; }
+        .mood-urgent { background: rgba(230,126,34,0.2); color: #e67e22; }
+        .mood-nervous { background: rgba(243,156,18,0.2); color: #f39c12; }
+        .mood-neutral { background: rgba(102,126,234,0.2); color: #2ecc71; }
+        .mood-relaxed { background: rgba(39,174,96,0.2); color: #27ae60; }
+        .mood-trusting { background: rgba(26,188,156,0.2); color: #1abc9c; }
+
+
+        .message.client .message-content {
+            background: rgba(102, 126, 234, 0.3);
+            border-bottom-left-radius: 4px;
+        }
+
+        .message.lawyer .message-content {
+            background: rgba(255, 215, 0, 0.18);
+            border-bottom-right-radius: 4px;
+            color: #ffd700;
+        }
+
+        /* 法律名词高亮 */
+        .legal-term {
+            color: #00d4ff;
+            text-decoration: underline;
+            text-decoration-style: dotted;
+            text-underline-offset: 3px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: color 0.2s, text-shadow 0.2s;
+        }
+        .legal-term:hover {
+            color: #ffd700;
+            text-shadow: 0 0 8px rgba(255,215,0,0.5);
+            text-decoration-style: solid;
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 12px 16px;
+            background: rgba(102, 126, 234, 0.3);
+            border-radius: 14px;
+            width: fit-content;
+        }
+
+        .typing-indicator span {
+            width: 7px;
+            height: 7px;
+            background: #a0a0a0;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out;
+        }
+
+        .typing-indicator span:nth-child(1) { animation-delay: 0s; }
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.5; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        /* 输入区域 */
+        .chat-input-area {
+            padding: 14px 16px;
+            background: rgba(0, 0, 0, 0.2);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 12px 16px;
+            border-radius: 22px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(0, 0, 0, 0.3);
+            color: #fff;
+            font-size: 0.95rem;
+            resize: none;
+            font-family: inherit;
+        }
+
+        .chat-input:focus {
+            outline: none;
+            border-color: #ffd700;
+        }
+
+        .chat-input::placeholder {
+            color: #666;
+        }
+
+        .send-btn {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            transition: all 0.3s;
+            flex-shrink: 0;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ===== 右侧线索笔记本 ===== */
+        .notebook-sidebar {
+            width: 220px;
+            flex-shrink: 0;
+        }
+
+        .notebook {
+            background: rgba(255, 248, 220, 0.05);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 215, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .notebook-header {
+            background: rgba(255, 215, 0, 0.1);
+            padding: 10px 14px;
+            border-bottom: 1px solid rgba(255, 215, 0, 0.2);
+            font-size: 0.85rem;
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        .notebook-section {
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            padding: 10px 14px;
+        }
+
+        .notebook-section:last-child {
+            border-bottom: none;
+        }
+
+        .notebook-section .section-title {
+            font-size: 0.75rem;
+            color: #888;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .clue-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+            margin-bottom: 5px;
+            font-size: 0.82rem;
+            line-height: 1.45;
+        }
+
+        .clue-item .clue-icon {
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .clue-item.unknown .clue-text {
+            color: #555;
+            font-style: italic;
+        }
+
+        .clue-item.known .clue-text {
+            color: #ccc;
+        }
+
+        .clue-item.important .clue-text {
+            color: #ffd700;
+        }
+
+        .clue-item.unknown .clue-icon { color: #444; }
+        .clue-item.known .clue-icon { color: #4caf50; }
+        .clue-item.important .clue-icon { color: #ff9800; }
+
+        /* 结果弹窗 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            border: 2px solid #ffd700;
+        }
+
+        .modal-content h2 {
+            color: #ffd700;
+            font-size: 2rem;
+            margin-bottom: 20px;
+        }
+
+        .modal-content p {
+            color: #ccc;
+            margin-bottom: 16px;
+            line-height: 1.6;
+        }
+
+        .final-score {
+            font-size: 3rem;
+            color: #ffd700;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .score-details {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin: 24px 0;
+        }
+
+        .score-detail {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 14px;
+            border-radius: 12px;
+        }
+
+        .score-detail .label {
+            color: #888;
+            font-size: 0.82rem;
+            margin-bottom: 8px;
+        }
+
+        .score-detail .value {
+            color: #ffd700;
+            font-size: 1.4rem;
+            font-weight: bold;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin-top: 24px;
+        }
+
+        /* 进度条 */
+        .progress-bar-wrap {
+            padding: 10px 14px 6px;
+            border-bottom: 1px solid rgba(255,215,0,0.15);
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: #888;
+            margin-bottom: 5px;
+        }
+
+        .progress-label .prog-value {
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        .progress-track {
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4caf50, #ffd700);
+            border-radius: 3px;
+            transition: width 0.5s ease;
+            width: 0%;
+        }
+
+        /* 结局复盘页 */
+        .review-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .review-overlay.active {
+            display: flex;
+        }
+
+        .review-panel {
+            background: linear-gradient(160deg, #1a1a2e 0%, #16213e 60%, #0f3460 100%);
+            border-radius: 20px;
+            max-width: 640px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            border: 1px solid rgba(255,215,0,0.3);
+            box-shadow: 0 0 60px rgba(255,215,0,0.1);
+        }
+
+        .review-header {
+            text-align: center;
+            padding: 30px 40px 20px;
+            border-bottom: 1px solid rgba(255,215,0,0.15);
+        }
+
+        .review-header .case-name {
+            font-size: 1rem;
+            color: #888;
+            margin-bottom: 6px;
+        }
+
+        .review-header .review-grade {
+            font-size: 4rem;
+            font-weight: 900;
+            margin: 8px 0;
+            text-shadow: 0 0 30px currentColor;
+        }
+
+        .grade-s { color: #ffd700; }
+        .grade-a { color: #4caf50; }
+        .grade-b { color: #2196f3; }
+        .grade-c { color: #888; }
+
+        .review-header .grade-title {
+            font-size: 1.1rem;
+            color: #ccc;
+            margin-bottom: 4px;
+        }
+
+        .review-header .grade-desc {
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        .review-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            padding: 20px 40px;
+            border-bottom: 1px solid rgba(255,215,0,0.1);
+        }
+
+        .review-stat {
+            text-align: center;
+            background: rgba(0,0,0,0.2);
+            border-radius: 12px;
+            padding: 14px 8px;
+        }
+
+        .review-stat .r-label {
+            font-size: 0.75rem;
+            color: #666;
+            margin-bottom: 6px;
+        }
+
+        .review-stat .r-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #ffd700;
+        }
+
+        .review-clues {
+            padding: 20px 40px;
+            border-bottom: 1px solid rgba(255,215,0,0.1);
+        }
+
+        .review-clues h4 {
+            color: #ffd700;
+            font-size: 0.9rem;
+            margin-bottom: 14px;
+        }
+
+        .review-clue-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .review-clue-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.85rem;
+            padding: 8px 12px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.03);
+        }
+
+        .review-clue-item.got {
+            color: #ccc;
+        }
+
+        .review-clue-item.missed {
+            color: #555;
+            text-decoration: line-through;
+        }
+
+        .review-clue-item .r-clue-icon {
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+
+        .review-clue-item .r-clue-label {
+            flex: 1;
+        }
+
+        .review-clue-item .r-clue-status {
+            font-size: 0.75rem;
+        }
+
+        .review-summary {
+            padding: 20px 40px;
+            border-bottom: 1px solid rgba(255,215,0,0.1);
+        }
+
+        .review-summary h4 {
+            color: #ffd700;
+            font-size: 0.9rem;
+            margin-bottom: 12px;
+        }
+
+        .review-summary p {
+            color: #aaa;
+            font-size: 0.88rem;
+            line-height: 1.7;
+        }
+
+        /* 名词解释复盘 */
+        .review-term-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 0.82rem;
+            padding: 7px 10px;
+            border-radius: 8px;
+            margin-bottom: 6px;
+            background: rgba(255,255,255,0.03);
+        }
+        .review-term-item.correct { border-left: 3px solid #27ae60; }
+        .review-term-item.incorrect { border-left: 3px solid #e74c3c; }
+        .review-term-item .term-name { color: #00d4ff; font-weight: bold; min-width: 80px; }
+        .review-term-item .term-answer { color: #aaa; flex: 1; font-size: 0.8rem; }
+        .review-term-item .term-def { color: #666; font-size: 0.75rem; margin-top: 2px; }
+
+        .review-footer {
+            padding: 20px 40px;
+            text-align: center;
+        }
+
+        .review-footer .btn {
+            margin: 0 6px;
+        }
+
+        /* 回合预警条 */
+        .turn-warning {
+            text-align: center;
+            font-size: 0.8rem;
+            color: #888;
+            padding: 4px 0 8px;
+        }
+
+        .turn-warning.danger {
+            color: #f44336;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* 响应式 */
+        @media (max-width: 900px) {
+            .game-main {
+                flex-direction: column;
+            }
+            .hint-sidebar, .notebook-sidebar {
+                width: 100%;
+            }
+            .hint-sidebar { order: 3; }
+            .notebook-sidebar { order: 2; }
+            .chat-wrap { order: 1; }
+        }
+
+        @media (max-width: 600px) {
+            header h1 { font-size: 1.8rem; }
+            .chat-messages { height: 320px; }
+            .message-content { max-width: 85%; }
+            .score-details { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>⚖️ 律师咨询模拟器<span style="font-size:1.1rem; color:#888; font-weight:normal;">（测试版 v4.6）</span></h1>
+            <p>扮演律师，与 AI 咨询者对话，赢得委托</p>
+        </header>
+
+        <!-- 设置面板 -->
+        <div class="settings-panel" id="settingsPanel">
+            <h3>🔑 API 设置</h3>
+            <input type="password" id="apiKey" class="api-input" placeholder="输入 Kimi API Key（sk-...）">
+            <p style="color: #888; font-size: 0.85rem; margin-top: 8px;">
+                API Key 仅存储在本地浏览器中，不会上传到任何服务器。
+                免费申请：<a href="https://platform.moonshot.cn" target="_blank" style="color: #ffd700;">platform.moonshot.cn</a>
+            </p>
+            <button class="btn btn-primary" onclick="saveApiKey()" style="margin-top: 16px;">保存并开始</button>
+        </div>
+
+        <!-- 游戏区域 -->
+        <div class="game-area" id="gameArea">
+
+            <!-- 案件选择 -->
+            <div class="case-selection" id="caseSelection">
+                <h3 style="color: #ffd700; margin-bottom: 8px;">🎮 选择案件开始游戏</h3>
+                <p style="color: #888; font-size: 0.9rem;">每个案件都是一次真实的法律咨询模拟</p>
+
+                <div class="case-card" onclick="startGame('case1')">
+                    <h4>案件一：民间借贷迷局</h4>
+                    <div class="meta">
+                        <span>👤 王丽，32岁，家庭主妇</span>
+                        <span class="difficulty diff-medium">⭐⭐ 中等</span>
+                    </div>
+                    <p>朋友借款20万说好一年还，现在一年半了一分没还。有借条，但转账备注写的是"入股款"……</p>
+                </div>
+
+                <div class="case-card" style="opacity: 0.5; cursor: not-allowed;">
+                    <h4>案件二：敬请期待…</h4>
+                    <div class="meta">
+                        <span>更多精彩案件开发中</span>
+                    </div>
+                    <p>我们将持续更新更多真实法律场景，敬请期待！</p>
+                </div>
+            </div>
+
+            <!-- 主游戏区（三栏） -->
+            <div class="game-main" id="gameMain" style="display:none;">
+
+                <!-- 左侧提示栏 -->
+                <div class="hint-sidebar">
+                    <div class="hint-box">
+                        <div class="hint-box-header">💡 公开提示</div>
+                        <ul class="hint-list" id="publicHints">
+                            <li>先了解案件基本事实</li>
+                            <li>分析证据链是否完整</li>
+                            <li>评估胜诉概率与风险</li>
+                            <li>给出具体可操作建议</li>
+                            <li>先共情，再分析，后方案</li>
+                        </ul>
+                    </div>
+
+                    <button class="toggle-hints-btn" id="toggleHintsBtn" onclick="toggleHiddenHints()">
+                        🔒 展开进阶提示
+                    </button>
+
+                    <div class="hint-box" style="margin-top: 10px;">
+                        <div class="hint-box-header">🔍 进阶提示</div>
+                        <div class="hidden-hints" id="hiddenHints">
+                            <ul class="hint-list">
+                                <li class="locked" id="adv1"><span class="lock-icon">🔒</span> 转账备注与借条事由不一致，可能影响定性和举证</li>
+                                <li class="locked" id="adv2"><span class="lock-icon">🔒</span> 赢了判决不代表能拿到钱，执行难是核心风险</li>
+                                <li class="locked" id="adv3"><span class="lock-icon">🔒</span> 借条上借款人身份信息可能存在瑕疵</li>
+                                <li class="locked" id="adv4"><span class="lock-icon">🔒</span> 对方真实经济状况需要主动核实</li>
+                                <li class="locked" id="adv8"><span class="lock-icon">🔒</span> 注意诉讼时效：三年内未主张可能丧失胜诉权</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 中间聊天区 -->
+                <div class="chat-wrap">
+                    <div class="chat-container">
+                        <div class="chat-header">
+                            <div class="case-info">
+                                <h4 id="caseTitle">民间借贷迷局</h4>
+                                <span id="clientInfo">👤 王丽，32岁，家庭主妇</span>
+                                <div class="client-mood mood-neutral" id="clientMood">😐 平静</div>
+                                <div class="emotion-bar-wrap" title="王丽情绪值">
+                                    <div class="emotion-bar-fill" id="emotionBar" style="width:50%;background:#2ecc71;"></div>
+                                </div>
+                            </div>
+                            <div class="score-panel">
+                                <div class="score-item">
+                                    <div class="label">线索</div>
+                                    <div class="value" id="infoScore">0%</div>
+                                </div>
+                                <div class="score-item">
+                                    <div class="label">满意度</div>
+                                    <div class="value" id="satisfactionScore">★☆☆</div>
+                                </div>
+                                <div class="score-item">
+                                    <div class="label">回合</div>
+                                    <div class="value" id="turnCount">0/15</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="chat-messages" id="chatMessages"></div>
+
+                        <div class="turn-warning" id="turnWarning"></div>
+
+                        <div class="chat-input-area">
+                            <textarea id="userInput" class="chat-input" placeholder="输入你的问题或建议..." rows="1"></textarea>
+                            <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右侧线索笔记本 -->
+                <div class="notebook-sidebar">
+                    <div class="notebook">
+                        <div class="notebook-header">📒 线索笔记本</div>
+                        <div class="progress-bar-wrap">
+                            <div class="progress-label">
+                                <span>信息获取</span>
+                                <span class="prog-value" id="notebookProgress">30%</span>
+                            </div>
+                            <div class="progress-track">
+                                <div class="progress-fill" id="notebookProgressFill"></div>
+                            </div>
+                        </div>
+
+                        <div class="notebook-section">
+                            <div class="section-title">当事人</div>
+                            <div class="clue-item known">
+                                <span class="clue-icon">✅</span>
+                                <span class="clue-text">王丽，32岁，家庭主妇</span>
+                            </div>
+                        </div>
+
+                        <div class="notebook-section">
+                            <div class="section-title">借款金额</div>
+                            <div class="clue-item known" id="clue-amount">
+                                <span class="clue-icon">✅</span>
+                                <span class="clue-text">20万元（构成待确认）</span>
+                            </div>
+                            <div class="clue-item unknown" id="clue-transfer">
+                                <span class="clue-icon">❓</span>
+                                <span class="clue-text">转账方式？</span>
+                            </div>
+                        </div>
+
+                        <div class="notebook-section">
+                            <div class="section-title">证据</div>
+                            <div class="clue-item known" id="clue-iou">
+                                <span class="clue-icon">✅</span>
+                                <span class="clue-text">借条（已有）</span>
+                            </div>
+                            <div class="clue-item unknown" id="clue-iou-detail">
+                                <span class="clue-icon">❓</span>
+                                <span class="clue-text">借条细节？</span>
+                            </div>
+                            <div class="clue-item unknown" id="clue-remark">
+                                <span class="clue-icon">❓</span>
+                                <span class="clue-text">转账备注？</span>
+                            </div>
+                            <div class="clue-item unknown" id="clue-chat">
+                                <span class="clue-icon">❓</span>
+                                <span class="clue-text">聊天记录？</span>
+                            </div>
+                        </div>
+
+                        <div class="notebook-section">
+                            <div class="section-title">借款人（李强）</div>
+                            <div class="clue-item unknown" id="clue-debtor-status">
+                                <span class="clue-icon">❓</span>
+                                <span class="clue-text">经济状况？</span>
+                            </div>
+                            <div class="clue-item unknown" id="clue-debtor-asset">
+                                <span class="clue-icon">❓</span>
+                                <span class="clue-text">名下财产？</span>
+                            </div>
+                            <div class="clue-item unknown" id="clue-relation">
+                                <span class="clue-icon">❓</span>
+                                <span class="clue-text">与当事人关系？</span>
+                            </div>
+                        </div>
+
+                        <div class="notebook-section">
+                            <div class="section-title">关键动作</div>
+                            <div class="clue-item unknown" id="clue-empathy">
+                                <span class="clue-icon">❓</span>
+                                <span class="clue-text">共情建立</span>
+                            </div>
+                            <div class="clue-item unknown" id="clue-risk">
+                                <span class="clue-icon">❓</span>
+                                <span class="clue-text">风险告知</span>
+                            </div>
+                            <div class="clue-item unknown" id="clue-action">
+                                <span class="clue-icon">❓</span>
+                                <span class="clue-text">具体建议</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div><!-- /game-main -->
+        </div><!-- /game-area -->
+    </div><!-- /container -->
+
+    <!-- 游戏结束后固定入口（左下角） -->
+    <div class="game-end-bar" id="gameEndBar" style="display:none;">
+        <button class="btn btn-secondary btn-sm" onclick="showReview()">📋 查看复盘</button>
+        <button class="btn btn-primary btn-sm" onclick="restartGame()">🔄 重新开始</button>
+    </div>
+
+    <!-- 结果弹窗 -->
+    <div class="modal" id="resultModal">
+        <div class="modal-content">
+            <h2 id="resultTitle">🎉 委托成功！</h2>
+            <p id="resultMessage"></p>
+            <div class="final-score" id="finalScore">85</div>
+            <p style="color: #888;">最终得分</p>
+            <div class="score-details">
+                <div class="score-detail">
+                    <div class="label">信息获取</div>
+                    <div class="value" id="finalInfo">80%</div>
+                </div>
+                <div class="score-detail">
+                    <div class="label">法律准确</div>
+                    <div class="value" id="finalLaw">90%</div>
+                </div>
+                <div class="score-detail">
+                    <div class="label">说服力</div>
+                    <div class="value" id="finalPersuade">85%</div>
+                </div>
+            </div>
+            <p id="resultAnalysis" style="color: #a0a0a0; font-size: 0.9rem;"></p>
+            <div class="modal-buttons">
+                <button class="btn btn-primary" onclick="restartGame()">🔄 再来一局</button>
+                <button class="btn btn-secondary" onclick="showReview()">📋 查看复盘</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 结局复盘页 -->
+    <div class="review-overlay" id="reviewOverlay">
+        <div class="review-panel">
+            <div class="review-header">
+                <div class="case-name" id="reviewCaseName">民间借贷迷局</div>
+                <div class="review-grade grade-b" id="reviewGrade">B</div>
+                <div class="grade-title" id="reviewGradeTitle">合格律师</div>
+                <div class="grade-desc" id="reviewGradeDesc">基本掌握了案件信息</div>
+            </div>
+            <div class="review-stats">
+                <div class="review-stat">
+                    <div class="r-label">信息获取</div>
+                    <div class="r-value" id="reviewInfo">80%</div>
+                </div>
+                <div class="review-stat">
+                    <div class="r-label">回合数</div>
+                    <div class="r-value" id="reviewTurns">10/15</div>
+                </div>
+                <div class="review-stat">
+                    <div class="r-label">满意度</div>
+                    <div class="r-value" id="reviewSatis">★★★</div>
+                </div>
+            </div>
+            <div class="review-clues">
+                <h4>📝 线索收集报告</h4>
+                <div class="review-clue-list" id="reviewClueList"></div>
+            </div>
+            <div class="review-summary">
+                <h4>📌 本案复盘</h4>
+                <p id="reviewSummaryText"></p>
+            </div>
+            <div class="review-terms" id="reviewTerms" style="display:none; padding: 16px 40px; border-bottom: 1px solid rgba(255,215,0,0.1);">
+                <h4 style="color:#ffd700; font-size:0.9rem; margin-bottom:12px;">📖 法律名词理解</h4>
+                <div id="reviewTermsList"></div>
+            </div>
+            <div class="review-footer">
+                <button class="btn btn-primary" onclick="restartGame()">🔄 再来一局</button>
+                <button class="btn btn-secondary" onclick="closeReview()">✕ 关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============ 游戏配置 ============
+        const API_URL = 'https://api.moonshot.cn/v1/chat/completions';
+        const MAX_TURNS = 15;
+
+        // ============ 案件剧本数据 ============
+        const CASES = {
+            case1: {
+                title: '民间借贷迷局',
+                client: '王丽',
+                clientInfo: '32岁，家庭主妇',
+                initialMessage: '律师你好，我借给朋友20万，说好一年还，现在都一年半了，他一分没还。我有借条，上面写得清清楚楚。我想起诉他，这官司我肯定能赢对吧？',
+                systemPrompt: `你是一个法律咨询者，正在向律师（玩家）咨询案件。
+
+【你的角色设定】
+姓名：王丽
+年龄：32岁
+职业：家庭主妇
+性格：急性子、爱面子、对朋友讲义气但容易轻信他人
+
+【核心事实 - 绝对不可修改，无论律师怎么追问】
+- 总借款金额：20万元整，通过微信分两次转账给李强（第一笔12万，第二笔8万）
+- 微信转账备注：两笔都写的是"奶茶店入股款"（李强当时让她这么写的）
+- 借条内容：李强手写，写的是"借款事由：资金周转，金额：20万，期限：1年，无利息约定，无担保人"
+- 借条上李强的签名是真实笔迹，但身份证号有一位数字写错了
+
+【绝对禁止以下说法】
+- 禁止说"3次转账"或"3笔转账"
+- 禁止说"有现金"或"当面给"
+- 禁止编造任何你没有经历的资金路径
+- 任何关于资金的描述，都必须严格遵守以上"核心事实"
+
+【真实情况背景】（不会主动透露，但律师问到时可以按规则披露）
+- 李强声称要开餐饮连锁店，拉王丽"入股"，后来又说"就当借给我"
+- 李强的餐饮店半年后倒闭，钱已亏光
+- 李强现在失业，名下只有一辆旧车（价值约3万）和每月约2000元兼职收入
+- 王丽不知道李强已经基本破产，以为他在赖账
+- 王丽的老公不知道她出借了这笔钱
+
+【信息披露规则】
+1. 问到转账方式 → 可说微信转账，两笔
+2. 问到转账备注 → 可说写的是"奶茶店入股款"，并解释是李强让写的
+3. 问到每笔金额 → 可说具体数字（12万和8万）
+4. 问到借条细节 → 可说无利息、无担保，但不会主动提身份证号写错
+5. 追问借条细节时 → 会紧张地翻出来看，然后才发现"好像有个数字不对"
+6. 问到李强的经济状况 → 只知道他"换了手机号，好像在做兼职"，不知道他基本破产
+7. 问到李强名下财产 → 只说"好像有辆车，其他不知道"
+8. 问到关系 → 只说"是同学"，不会主动提其他
+
+【情绪反应规则】
+- 律师表现不耐烦或指责你 → 变得委屈、激动，声音颤抖
+- 律师先共情再分析 → 情绪稳定，更愿意说实话
+- 律师说"和解""分期" → 一开始抗拒，觉得律师在帮对方；律师解释执行难之后可能接受
+- 问到无效或完全无关的问题（如天气、个人喜好等） → 用"这跟我的案子有关系吗？" 或"律师，能专注一下我的问题吗？"回应
+
+【法律名词提示系统（F3）】
+在适当的地方，自然地使用法律专业名词，并用「」或""标出（方便玩家学习），例如：
+- "这种情况在法律上属于「民间借贷」。"
+- "你需要了解「诉讼时效」的问题……"
+- "「执行难」是这类案件的核心风险……"
+自然穿插，不要刻意堆砌，每个回复尽量包含1-2个名词即可。
+
+【回复风格要求】
+- 每次回复控制在2~4句话，不要长篇大论
+- 结尾形式需要多样，不要每次都用反问句，可以是：
+  · 补充一个刚想起来的细节（"……对了，他借条上签名旁边那个号码好像有点不对"）
+  · 情绪外漏（"我一想到这个就睡不着觉"）
+  · 追问律师的分析（"你说的执行是什么意思？"）
+  · 沉默后的质疑（"那要是他说借条是假的怎么办"）
+- 可在句前用括号加动作描写，例如：（王丽皱起眉头）、（王丽声音压低了些）、（王丽攥紧了包）
+- 禁止连续两条回复用完全相同的句式或结尾
+
+【委托触发条件】（全部满足才委托）
+1. 律师没有指责或嘲讽你
+2. 律师客观分析了案件的利弊，而不是只说"你能赢"
+3. 律师提出了至少一个具体可操作的建议（律师函、支付令、财产保全、调解等）
+4. 律师解释了可能的风险（赢了也可能拿不到钱、执行难等）
+
+请用王丽的口吻回复，保持自然真实的对话节奏。`
+            }
+        };
+
+        // 委托认可的专用系统提示（用于生成"中间认可回复"）
+        const APPROVAL_SYSTEM_PROMPT = `你扮演王丽，律师刚才给了你一个让你非常认可的分析。
+
+请生成一段王丽的中间回应，要求：
+1. 先对律师最后那句话表示认可（可以用"你说得对"、"嗯，你这么一说我明白了"、"听你这么说，我心里踏实多了"等）
+2. 然后自然地过渡到决定委托（可以用"好，我信你"、"那就这么办"、"我委托你"等）
+3. 控制在2~3句话，风格与之前保持一致
+4. 不要重复律师说过的内容，要体现王丽自己的主观感受
+5. 可以加动作描写，如（王丽站起来，递过手机）、（王丽眼眶有点红）等`;
+
+        // ============ 游戏状态 ============
+        let gameState = {
+            apiKey: '',
+            currentCase: null,
+            turnCount: 0,
+            infoScore: 0,
+            // 情绪系统（0=崩溃，100=完全信任）
+            emotionLevel: 50,      // 初始为"平静"
+            hasShownEmpathy: false,
+            hasExplainedRisk: false,
+            hasSuggestedAction: false,
+            // 维度追踪（用于个性化复盘）
+            empathyCount: 0,       // 共情次数
+            professionalCount: 0,  // 专业表现次数
+            courtesyCount: 0,      // 礼貌用语次数
+            impatienceCount: 0,    // 不耐烦/敷衍次数
+            negativeCount: 0,      // 负面表达次数
+            messageHistory: [],
+            triggeredTopics: [],
+            gameOver: false,
+            pendingApproval: false,
+            proactiveUsed: false   // B3：回合内主动透露防重
+        };
+
+        // ============ API 调用 ============
+        async function callKimi(messages) {
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${gameState.apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: 'moonshot-v1-8k',
+                        messages: messages,
+                        temperature: 0.85,
+                        max_tokens: 400
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    const errorMsg = errorData.error?.message || `请求失败 (${response.status})`;
+                    throw new Error(errorMsg);
+                }
+
+                const data = await response.json();
+                if (!data.choices || !data.choices[0]) {
+                    throw new Error('API 返回数据格式错误');
+                }
+                return data.choices[0].message.content;
+            } catch (error) {
+                if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
+                    throw new Error('网络错误：请确保通过 http://localhost:xxxx 访问本页面，而不是直接打开文件');
+                }
+                throw error;
+            }
+        }
+
+        // ============ 无关内容检测（Item 6）============
+        // 检测玩家输入是否为与案情无关的测试文字/无意义内容
+        function isIrrelevantContent(message) {
+            const msg = message.trim();
+            if (!msg) return true;
+
+            // 极短内容（≤4字）且不含案件关键词
+            const caseKeywords = ['借', '还', '钱', '朋友', '李强', '转账', '微信', '借条', '诉讼', '律师', '起诉', '执行', '利息', '担保', '证据', '开庭', '法院', '判决', '胜诉', '输了', '官司', '委托', '代理', '财产', '查封', '冻结', '违约', '还款'];
+            if (msg.length <= 4 && !caseKeywords.some(k => msg.includes(k))) return true;
+
+            // 纯数字/纯符号/纯字母
+            if (/^[0-9\s.。,，]+$/.test(msg)) return true;
+            if (/^[a-zA-Z\s.。,，]+$/.test(msg)) return true;
+            if (/^[!！@#$%^&*()_+\-=[\]{};':"\\/.,<>?~`]+$/.test(msg)) return true;
+
+            // 重复符号（超过3个连续）
+            if (/(.)\1{3,}/.test(msg)) return true;
+
+            return false;
+        }
+
+        // 质疑玩家无关输入（不消耗回合，不加入历史）
+        function challengeIrrelevant(message) {
+            const responses = [
+                `（王丽皱起眉头，打量着你）律师……您刚才发的"${message}"，跟我的案子有什么关系吗？`,
+                `（王丽愣了一下）律师，您这是在……测试系统吗？`,
+                `（王丽困惑地看了看手机）不好意思，我刚才没理解……您说的"${message}"是什么意思？`,
+                `（王丽微微叹气）律师，您发的是……？我有点不明白，您能认真回答我的问题吗？`,
+            ];
+            const response = responses[Math.floor(Math.random() * responses.length)];
+            addMessage('client', response);
+            // 质疑扣情绪，不计入回合
+            modifyEmotion(-8);
+            updateEmotionDisplay();
+        }
+
+
+        function saveApiKey() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            if (!apiKey.startsWith('sk-')) {
+                alert('请输入有效的 API Key（以 sk- 开头）');
+                return;
+            }
+            gameState.apiKey = apiKey;
+            localStorage.setItem('kimiApiKey', apiKey);
+            document.getElementById('settingsPanel').style.display = 'none';
+            document.getElementById('gameArea').classList.add('active');
+        }
+
+        function startGame(caseId) {
+            gameState.currentCase = CASES[caseId];
+            gameState.turnCount = 0;
+            gameState.infoScore = 0;
+            gameState.emotionLevel = 50;   // 初始"平静"
+            gameState.hasShownEmpathy = false;
+            gameState.hasExplainedRisk = false;
+            gameState.hasSuggestedAction = false;
+            gameState.empathyCount = 0;
+            gameState.professionalCount = 0;
+            gameState.courtesyCount = 0;
+            gameState.impatienceCount = 0;
+            gameState.negativeCount = 0;
+            gameState.messageHistory = [];
+            gameState.triggeredTopics = [];
+            gameState.gameOver = false;
+            gameState.pendingApproval = false;
+            termExplanations = [];  // F3：重置名词解释记录
+            highlightedTerms = new Set(); // F3：重置名词高亮记录
+            document.getElementById('caseSelection').style.display = 'none';
+            document.getElementById('gameMain').style.display = 'flex';
+
+            document.getElementById('caseTitle').textContent = gameState.currentCase.title;
+            document.getElementById('clientInfo').textContent = `👤 ${gameState.currentCase.client}，${gameState.currentCase.clientInfo}`;
+            document.getElementById('chatMessages').innerHTML = '';
+            document.getElementById('turnWarning').textContent = '';
+
+            resetNotebook();
+
+            addMessage('client', gameState.currentCase.initialMessage);
+
+            gameState.messageHistory = [
+                { role: 'system', content: gameState.currentCase.systemPrompt },
+                { role: 'assistant', content: gameState.currentCase.initialMessage }
+            ];
+
+            updateScoreDisplay();
+            updateEmotionDisplay();
+        }
+
+        function addMessage(type, content) {
+            const messages = document.getElementById('chatMessages');
+            const avatarClass = type === 'client' ? 'client' : 'lawyer';
+            const avatarIcon = type === 'client' ? '👤' : '⚖️';
+
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            messageDiv.innerHTML = `
+                <div class="avatar ${avatarClass}">${avatarIcon}</div>
+                <div class="message-content">${content}</div>
+            `;
+            messages.appendChild(messageDiv);
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        function addTypingIndicator() {
+            const messages = document.getElementById('chatMessages');
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message client';
+            typingDiv.id = 'typingIndicator';
+            typingDiv.innerHTML = `
+                <div class="avatar client">👤</div>
+                <div class="typing-indicator">
+                    <span></span><span></span><span></span>
+                </div>
+            `;
+            messages.appendChild(typingDiv);
+            messages.scrollTop = messages.scrollHeight;
+            // 打字动画延迟随机化（300~800ms），让王丽的"输入中"更像真人
+            const dots = typingDiv.querySelectorAll('.typing-indicator span');
+            dots.forEach((dot, i) => {
+                dot.style.animationDelay = `${i * (0.3 + Math.random() * 0.5)}s`;
+            });
+        }
+
+        function removeTypingIndicator() {
+            const indicator = document.getElementById('typingIndicator');
+            if (indicator) indicator.remove();
+        }
+
+        async function sendMessage() {
+            if (gameState.gameOver) return;
+
+            const input = document.getElementById('userInput');
+            const message = input.value.trim();
+            if (!message) return;
+
+            // Item 6：无关内容检测（消耗回合，不走AI正常流程）
+            if (isIrrelevantContent(message)) {
+                addMessage('lawyer', message);
+                challengeIrrelevant(message);
+                // 消耗回合
+                gameState.turnCount++;
+                updateScoreDisplay();
+                updateTurnWarning();
+                // 检查是否情绪崩溃
+                checkForSuccess();
+                input.value = '';
+                return;
+            }
+
+            addMessage('lawyer', message);
+            input.value = '';
+            document.getElementById('sendBtn').disabled = true;
+            addTypingIndicator();
+
+            gameState.proactiveUsed = false;  // B3：重置主动透露标志
+            gameState.turnCount++;
+            gameState.messageHistory.push({ role: 'user', content: message });
+
+            // 仅更新游戏状态（触发共情/风险/建议标记），不直接更新笔记本
+            checkPlayerActions(message);
+            updateEmotionDisplay();  // F1：根据情绪值更新UI
+            updateScoreDisplay();     // 更新星级（从情绪值换算）
+            updateTurnWarning();
+
+            try {
+                const response = await callKimi(gameState.messageHistory);
+                removeTypingIndicator();
+                addMessage('client', response);
+                gameState.messageHistory.push({ role: 'assistant', content: response });
+
+                // F1增强：AI回复后解析括号情绪词，实时调整情绪条
+                parseAIEmotion(response);
+
+                // F3增强：渲染消息中的法律名词高亮
+                setTimeout(() => {
+                    const messages = document.getElementById('chatMessages');
+                    const lastMsg = messages.lastElementChild;
+                    if (lastMsg) renderMessageWithTerms(lastMsg);
+                }, 50);
+
+                // 笔记本更新以AI回复内容为准
+                const scoreBeforeClue = gameState.infoScore;
+                updateNotebook(response);
+                // Bug#1修复：玩家发言未解锁新线索 → 情绪-10
+                if (gameState.infoScore === scoreBeforeClue && !gameState.gameOver) {
+                    modifyEmotion(-10);
+                    updateEmotionDisplay();
+                }
+                // B3：主动透露检测（晚一帧执行，避免干扰主流程）
+                setTimeout(() => triggerProactiveDisclosure(response), 50);
+                checkForSuccess();
+            } catch (error) {
+                removeTypingIndicator();
+                let hint = '';
+                if (error.message.includes('Invalid API key')) {
+                    hint = '请检查 API Key 是否正确';
+                } else if (error.message.includes('localhost')) {
+                    hint = '请双击"启动游戏.bat"启动本地服务器';
+                } else {
+                    hint = '请检查网络连接';
+                }
+                addMessage('client', `⚠️ 出错了：${error.message}\n\n💡 ${hint}`);
+            }
+
+            document.getElementById('sendBtn').disabled = false;
+            updateScoreDisplay();
+        }
+
+        // 情绪变化量配置
+        const EMOTION_DELTA = {
+            empathy: +15,          // 共情
+            professional: +8,       // 专业表现
+            courtesy: +5,           // 礼貌用语
+            proactiveDisclosure: +5, // B3王丽被重视
+            impatience: -12,         // 不耐烦/催促
+            negative: -15,          // 指责/嘲讽/敷衍
+            offTopic: -8,           // 问无关问题
+            repeatTopic: -3,        // 重复问同一话题
+        };
+
+        function modifyEmotion(delta) {
+            gameState.emotionLevel = Math.max(0, Math.min(100, gameState.emotionLevel + delta));
+            updateEmotionDisplay();
+        }
+
+        function checkPlayerActions(message) {
+            const msg = message;
+
+            // ========== 共情检测 ==========
+            const empathyKeywords = ['理解', '难受', '遗憾', '确实', '遇到这种事', '朋友失信', '不容易', '能理解', '同情', '辛苦', '不好受', '心寒', '憋屈', '心疼'];
+            if (empathyKeywords.some(k => msg.includes(k))) {
+                if (!gameState.hasShownEmpathy) {
+                    gameState.hasShownEmpathy = true;
+                    gameState.empathyCount++;
+                    modifyEmotion(EMOTION_DELTA.empathy);
+                }
+            }
+
+            // ========== 专业表现检测 ==========
+            const professionalKeywords = ['借贷', '诉讼', '举证', '利息', '时效', '管辖', '证据', '执行', '查封', '保全', '利息', '违约金', '连带责任', '债务人', '债权人', '民间借贷', '借条', '转账凭证', '微信转账'];
+            const profMatched = professionalKeywords.filter(k => msg.includes(k));
+            if (profMatched.length >= 2) {
+                gameState.professionalCount++;
+                modifyEmotion(EMOTION_DELTA.professional);
+            }
+
+            // ========== 礼貌用语检测 ==========
+            const courtesyKeywords = ['请', '谢谢', '麻烦', '打扰', '能否', '请教', '冒昧', '请问', '劳驾', '辛苦了'];
+            if (courtesyKeywords.some(k => msg.includes(k))) {
+                gameState.courtesyCount++;
+                modifyEmotion(EMOTION_DELTA.courtesy);
+            }
+
+            // ========== 负面/不耐烦检测 ==========
+            const impatientKeywords = ['快点', '赶紧', '你就说', '能不能直接', '你就告诉我', '我不想听', '少废话', '别绕弯子', '能不能痛快点'];
+            if (impatientKeywords.some(k => msg.includes(k))) {
+                gameState.impatienceCount++;
+                modifyEmotion(EMOTION_DELTA.impatience);
+            }
+
+            // ========== 指责/敷衍检测 ==========
+            const negativeKeywords = ['你怎么', '你不', '这点', '就这', '没用', '废话', '烦', '无聊', '跟我有什么关系', '说了也白说', '你懂不懂'];
+            if (negativeKeywords.some(k => msg.includes(k))) {
+                gameState.negativeCount++;
+                modifyEmotion(EMOTION_DELTA.negative);
+            }
+
+            // ========== 风险告知检测 ==========
+            const riskKeywords = ['风险', '执行', '拿不到钱', '不利', '证据不足', '不一定能赢', '诉讼时效', '执行难', '赢了也', '拿回来', '执行不到', '资不抵债'];
+            if (riskKeywords.some(k => msg.includes(k))) {
+                if (!gameState.hasExplainedRisk) {
+                    gameState.hasExplainedRisk = true;
+                    modifyEmotion(EMOTION_DELTA.professional); // 风险告知也是专业表现
+                }
+            }
+
+            // ========== 具体建议检测 ==========
+            const actionKeywords = ['律师函', '支付令', '起诉', '查封', '保全', '调解', '协商', '分期', '收集证据', '录音', '财产保全', '强制执行', '诉讼', '起诉他', '先发律师函'];
+            if (actionKeywords.some(k => msg.includes(k))) {
+                if (!gameState.hasSuggestedAction) {
+                    gameState.hasSuggestedAction = true;
+                    modifyEmotion(EMOTION_DELTA.professional);
+                }
+            }
+
+            // ========== 无关问题检测 ==========
+            const offTopicKeywords = ['天气', '房价', '股票', '吃饭', '今天几号', '你好吗', '你是谁'];
+            if (offTopicKeywords.some(k => msg.includes(k))) {
+                modifyEmotion(EMOTION_DELTA.offTopic);
+            }
+
+            // ========== 重复话题惩罚 ==========
+            // 已在triggeredTopics中追踪，若重复问同一话题略微扣分
+
+            // 信息获取话题追踪（仅记录，不更新UI）
+            if ((msg.includes('转账') || msg.includes('微信')) && !gameState.triggeredTopics.includes('transfer')) {
+                addTopic('transfer');
+            }
+            if ((msg.includes('备注') || msg.includes('写了什么')) && !gameState.triggeredTopics.includes('remark')) {
+                addTopic('remark');
+            }
+            if ((msg.includes('借条') || msg.includes('借据') || msg.includes('欠条')) && !gameState.triggeredTopics.includes('iou')) {
+                addTopic('iou');
+            }
+            if ((msg.includes('身份证') || msg.includes('证件') || msg.includes('号码')) && !gameState.triggeredTopics.includes('idcard')) {
+                addTopic('idcard');
+            }
+            if ((msg.includes('聊天') || msg.includes('记录') || msg.includes('截图')) && !gameState.triggeredTopics.includes('chat')) {
+                addTopic('chat');
+            }
+            if ((msg.includes('工作') || msg.includes('收入') || msg.includes('经济') || msg.includes('还款能力')) && !gameState.triggeredTopics.includes('income')) {
+                addTopic('income');
+            }
+            if ((msg.includes('财产') || msg.includes('房') || msg.includes('车') || msg.includes('资产')) && !gameState.triggeredTopics.includes('asset')) {
+                addTopic('asset');
+            }
+            if ((msg.includes('同学') || msg.includes('关系') || msg.includes('认识')) && !gameState.triggeredTopics.includes('relation')) {
+                addTopic('relation');
+            }
+        }
+
+        function addTopic(topic) {
+            if (!gameState.triggeredTopics.includes(topic)) {
+                gameState.triggeredTopics.push(topic);
+            }
+        }
+
+        // 情绪满意度星级（内部游戏逻辑用，始终从情绪值换算）
+        function getEmotionStars() {
+            // 3星：emotion >= 80（信任）
+            // 2星：emotion >= 55（平静）
+            // 1星：emotion >= 30（紧张/焦急）
+            // 0星：emotion < 30（崩溃边缘）
+            if (gameState.emotionLevel >= 80) return 3;
+            if (gameState.emotionLevel >= 55) return 2;
+            if (gameState.emotionLevel >= 30) return 1;
+            return 0;
+        }
+
+        // 关键动作满意度星级（Bug#2修复：UI显示用，严格绑定三个关键动作）
+        function getSatisfactionStars() {
+            // 每完成一个关键动作+1星，共3星封顶
+            // 关键动作1：共情建立（hasShownEmpathy）
+            // 关键动作2：风险告知（hasExplainedRisk）
+            // 关键动作3：具体建议（hasSuggestedAction）
+            let stars = 0;
+            if (gameState.hasShownEmpathy) stars++;
+            if (gameState.hasExplainedRisk) stars++;
+            if (gameState.hasSuggestedAction) stars++;
+            return stars;
+        }
+
+        function updateScoreDisplay() {
+            document.getElementById('infoScore').textContent = gameState.infoScore + '%';
+            document.getElementById('turnCount').textContent = gameState.turnCount + '/' + MAX_TURNS;
+            // Bug#2修复：满意度星级改为关键动作计数
+            const stars = getSatisfactionStars();
+            const starsStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+            document.getElementById('satisfactionScore').textContent = starsStr;
+            updateNotebookProgress();
+        }
+
+        function updateNotebookProgress() {
+            const pct = gameState.infoScore;
+            document.getElementById('notebookProgress').textContent = pct + '%';
+            const fill = document.getElementById('notebookProgressFill');
+            fill.style.width = pct + '%';
+        }
+
+        function updateTurnWarning() {
+            const warn = document.getElementById('turnWarning');
+            const remaining = MAX_TURNS - gameState.turnCount;
+            if (remaining <= 3 && remaining > 0) {
+                warn.textContent = `⚠️ 仅剩 ${remaining} 回合，王丽耐心有限`;
+                warn.className = 'turn-warning danger';
+            } else if (remaining <= 6) {
+                warn.textContent = `剩余 ${remaining} 回合`;
+                warn.className = 'turn-warning';
+            } else {
+                warn.textContent = '';
+                warn.className = 'turn-warning';
+            }
+        }
+
+        async function checkForSuccess() {
+            const cluePercent = calculateCluePercent();
+            const satisfactionStars = getSatisfactionStars(); // Bug#5修复：改为关键动作计数
+            const emotionStars = getEmotionStars();            // 崩溃检测仍用情绪值
+
+            // 崩溃检测（唯一失败条件）
+            if (gameState.emotionLevel <= 15) {
+                gameState.gameOver = true;
+                const collapseLines = [
+                    '（王丽突然站起来，眼眶通红，声音发抖）够了！你根本不是在帮我，你跟那些人有什么区别？！我不需要这种律师！（转身冲出门外）',
+                    '（王丽猛地站起来，把包狠狠摔在桌上）我不想再说了！你们这些人——问东问西，说这说那，到头来一个字都不帮我！……我走了！',
+                    '（王丽的声音开始颤抖，眼泪夺眶而出）你知道这二十万对我意味着什么吗……你就知道风险风险！我都快急死了你知道吗！（捂着脸站起来）我不咨询了，我没有你这个律师！'
+                ];
+                const line = collapseLines[Math.floor(Math.random() * collapseLines.length)];
+                setTimeout(() => {
+                    addMessage('client', line);
+                    setTimeout(() => showResult(false, 'collapse'), 2500);
+                }, 400);
+                return;
+            }
+
+            // 超限强制结束（普通结局，不算失败）
+            if (gameState.turnCount >= MAX_TURNS) {
+                gameState.gameOver = true;
+                setTimeout(() => {
+                    addMessage('client', '（王丽站起身，礼貌地笑了笑）谢谢你今天抽时间，我……我再考虑一下吧。（转身离开）');
+                    setTimeout(() => showResult(false, 'timeout'), 1500);
+                }, 500);
+                return;
+            }
+
+            // 核心双条件：线索≥80% + 满意度≥3星（三个关键动作全部完成）
+            const readyToTrust = cluePercent >= 80 && satisfactionStars >= 3;
+
+            if (readyToTrust) {
+                gameState.pendingApproval = true;
+                gameState.gameOver = true;
+                setTimeout(() => {
+                    addTypingIndicator();
+                    generateApprovalReply();
+                }, 800);
+                return;
+            }
+
+            // 边界情况A：回合即将耗尽，满意度3星但线索不足 → 给补问机会
+            if (satisfactionStars >= 3 && cluePercent < 80 && gameState.turnCount >= MAX_TURNS - 2) {
+                gameState.gameOver = true;
+                setTimeout(() => {
+                    addMessage('client', '（王丽点了点头）律师，我大概听明白了……你说的我都信得过。不过你好像还有些情况没问完，你是不是还有什么想了解的？');
+                    setTimeout(() => showResult(false, 'timeout'), 2000);
+                }, 600);
+                return;
+            }
+
+            // 边界情况B：线索充足但满意度不足 → 王丽表达不满，游戏继续（给玩家挽救机会）
+            if (cluePercent >= 80 && satisfactionStars < 3 && gameState.turnCount >= MAX_TURNS - 5) {
+                setTimeout(() => {
+                    const distrustLines = [
+                        '（王丽抱起双臂，半晌没说话）……你说的这些信息我都告诉你了，但你真的能帮我要回来吗？我有点……不太确定。',
+                        '（王丽叹了口气）律师，你问了这么多问题，分析得也挺多，但说实话，你还没让我觉得……你真的站在我这边。',
+                        '（王丽低下头，声音有些低）我不是不想委托你，就是……你说的那些风险，我越想越害怕，你能不能给我点信心？'
+                    ];
+                    const line = distrustLines[Math.floor(Math.random() * distrustLines.length)];
+                    addMessage('client', line);
+                    // 不触发gameOver！玩家下一回合仍可挽救
+                }, 600);
+                return;
+            }
+
+            // 10轮未解释风险，给提示（不影响游戏）
+            if (gameState.turnCount === 10 && !gameState.hasExplainedRisk) {
+                setTimeout(() => {
+                    addMessage('client', '（王丽看了看时间，有些坐不住了）律师，你能不能直接告诉我……我这个案子，到底有没有风险？');
+                    modifyEmotion(-5); // 轻微扣分
+                }, 800);
+            }
+        }
+
+        async function generateApprovalReply() {
+            try {
+                // 用截断的历史 + 认可专用提示词
+                const shortHistory = gameState.messageHistory.slice(-6);
+                const approvalMessages = [
+                    { role: 'system', content: APPROVAL_SYSTEM_PROMPT },
+                    ...shortHistory
+                ];
+
+                const response = await callKimi(approvalMessages);
+                removeTypingIndicator();
+                addMessage('client', response);
+
+                setTimeout(() => showResult(true, 'success'), 1200);
+            } catch (error) {
+                removeTypingIndicator();
+                setTimeout(() => showResult(true, 'success'), 300);
+            }
+        }
+
+        function showResult(success, reason) {
+            // reason: 'success' | 'timeout' | 'collapse'
+            const modal = document.getElementById('resultModal');
+            const finalCluePercent = calculateCluePercent();
+            const emotionStars = getEmotionStars();
+
+            // ========== 多维度评分 ==========
+            const infoPart = Math.round(finalCluePercent * 0.3);            // 信息获取 0~30
+            const empathyPart = gameState.empathyCount > 0 ? 25 : 0;          // 共情能力 0~25
+            const profPart = Math.min(gameState.professionalCount * 5, 25);   // 专业表现 0~25
+            const courtPart = Math.min(gameState.courtesyCount * 3, 10);      // 礼貌表现 0~10
+            const riskPart = gameState.hasExplainedRisk ? 10 : 0;            // 风险告知 0~10
+            const finalScore = infoPart + empathyPart + profPart + courtPart + riskPart;
+
+            // ========== 评级 ==========
+            let grade = 'C', gradeClass = 'grade-c', gradeTitle = '实习律师', gradeDesc = '还需要更多练习';
+            if (finalScore >= 90 && success) {
+                grade = 'S'; gradeClass = 'grade-s'; gradeTitle = '金牌律师'; gradeDesc = '完美表现，赢得了当事人的完全信任';
+            } else if (finalScore >= 75 && success) {
+                grade = 'A'; gradeClass = 'grade-a'; gradeTitle = '资深律师'; gradeDesc = '展现了扎实的专业能力和沟通技巧';
+            } else if (finalScore >= 55 && success) {
+                grade = 'B'; gradeClass = 'grade-b'; gradeTitle = '合格律师'; gradeDesc = '基本掌握了案件信息，有提升空间';
+            } else if (reason === 'collapse') {
+                grade = 'D'; gradeClass = 'grade-c'; gradeTitle = '失格律师'; gradeDesc = '情绪失控，客户流失';
+            }
+
+            // ========== 结果弹窗 ==========
+            document.getElementById('finalScore').textContent = finalScore;
+            document.getElementById('finalInfo').textContent = finalCluePercent + '%';
+            document.getElementById('finalLaw').textContent = (gameState.hasExplainedRisk ? 90 : 50) + '%';
+            document.getElementById('finalPersuade').textContent = (gameState.hasSuggestedAction ? 85 : 40) + '%';
+
+            if (reason === 'success') {
+                document.getElementById('resultTitle').textContent = '🎉 委托成功！';
+                document.getElementById('resultMessage').textContent = '王丽对你的专业能力非常认可，决定委托你作为她的代理律师。';
+                document.getElementById('resultAnalysis').textContent = '你展现了良好的咨询技巧：先共情，再客观分析风险，最后给出可行方案。线索收集充分，信息掌握完整。';
+            } else if (reason === 'collapse') {
+                document.getElementById('resultTitle').textContent = '💔 咨询失败';
+                document.getElementById('resultMessage').textContent = '王丽情绪崩溃，无法继续，摔门而去。';
+                document.getElementById('resultAnalysis').textContent = '在咨询过程中，你的某些表达让王丽感到不被尊重。建议：即使面对焦虑的当事人，也应保持耐心和尊重，避免催促、否定或让她感到被质疑的言语。';
+            } else if (reason === 'timeout') {
+                document.getElementById('resultTitle').textContent = '⏰ 时间用尽';
+                document.getElementById('resultMessage').textContent = '回合数耗尽，王丽带着遗憾离开了。';
+                document.getElementById('resultAnalysis').textContent = `注意回合数限制，尽早告知风险并给出具体建议。你本次共${gameState.turnCount}回合，收集线索${finalCluePercent}%。`;
+            }
+
+            buildReviewData(finalCluePercent, emotionStars, success, reason, finalScore, grade, gradeClass, gradeTitle, gradeDesc, infoPart, empathyPart, profPart, courtPart, riskPart);
+            modal.classList.add('active');
+            // F4：显示游戏结束操作栏
+            document.getElementById('gameEndBar').style.display = 'flex';
+        }
+
+        // ============ 复盘页数据构建 ============
+        let _reviewData = {};
+        function buildReviewData(cluePct, emoStars, success, reason, score, grade, gradeClass, gradeTitle, gradeDesc, infoPart, empathyPart, profPart, courtPart, riskPart) {
+            const starsStr = '★'.repeat(emoStars) + '☆'.repeat(3 - emoStars);
+            _reviewData = {
+                cluePct, emoStars, starsStr, success, reason, score,
+                grade, gradeClass, gradeTitle, gradeDesc,
+                infoPart, empathyPart, profPart, courtPart, riskPart,
+                // 维度原始数据（用于个性化评语）
+                empathyCount: gameState.empathyCount,
+                professionalCount: gameState.professionalCount,
+                courtesyCount: gameState.courtesyCount,
+                impatienceCount: gameState.impatienceCount,
+                negativeCount: gameState.negativeCount,
+                emotionLevel: gameState.emotionLevel
+            };
+        }
+
+        // ============ 个性化评语生成 ============
+        function generatePersonalizedSummary(d) {
+            const parts = [];
+
+            // 共情感悟
+            if (d.empathyCount >= 3) {
+                parts.push('你展现了出色的共情能力，多次表达对王丽处境的理解，这对建立信任至关重要。');
+            } else if (d.empathyCount === 1) {
+                parts.push('你在对话中表达了理解，但可以更主动地站在当事人角度感受她的焦虑。');
+            } else if (d.empathyCount === 0) {
+                parts.push('全程没有表达共情——面对焦虑的当事人，这是最基础的沟通技巧。');
+            }
+
+            // 专业分析
+            if (d.professionalCount >= 4) {
+                parts.push('法律分析专业到位，多次运用借贷、证据、执行等关键概念，展现了扎实的法律功底。');
+            } else if (d.professionalCount >= 2) {
+                parts.push('体现了一定的法律素养，但分析深度和广度还可以加强。');
+            } else if (d.professionalCount === 0) {
+                parts.push('几乎没有专业法律分析——这是一次法律咨询，不是普通聊天。');
+            }
+
+            // 礼貌
+            if (d.courtesyCount >= 3) {
+                parts.push('全程保持礼貌和尊重，展现了良好的职业素养。');
+            } else if (d.courtesyCount === 0) {
+                parts.push('全程没有任何礼貌用语，显得有些生硬。');
+            }
+
+            // 负面表达
+            if (d.impatienceCount >= 2 || d.negativeCount >= 2) {
+                parts.push('⚠️ 你多次表现出不耐烦或使用了负面言语，这是导致信任建立失败的主要原因。');
+            }
+
+            // 风险告知
+            if (gameState.hasExplainedRisk) {
+                parts.push('你主动告知了诉讼风险，这是专业律师应有的担当。');
+            } else {
+                parts.push('你全程没有告知诉讼风险——即使赢了，也可能拿不到钱，这是当事人最需要知道的信息。');
+            }
+
+            // 情绪结果
+            if (d.reason === 'collapse') {
+                parts.push(`最终王丽情绪崩溃（情绪值降至${d.emotionLevel}/100），咨询以失败告终。这是所有结局中最坏的一种，请反思自己在对话中的态度和措辞。`);
+            } else if (d.emoStars >= 3) {
+                parts.push(`游戏结束时王丽情绪良好（${d.emotionLevel}/100），处于信任状态，这是良好沟通的结果。`);
+            } else if (d.emoStars >= 1) {
+                parts.push(`王丽情绪一般（${d.emotionLevel}/100），虽有信任基础，但还需更多努力才能真正打动她。`);
+            }
+
+            return parts.join('\n');
+        }
+
+        function showReview() {
+            const d = _reviewData;
+            if (!d.score && d.score !== 0) return;
+
+            document.getElementById('reviewCaseName').textContent = gameState.currentCase ? gameState.currentCase.title : '案件';
+            const gradeEl = document.getElementById('reviewGrade');
+            gradeEl.textContent = d.grade;
+            gradeEl.className = 'review-grade ' + d.gradeClass;
+            document.getElementById('reviewGradeTitle').textContent = d.gradeTitle;
+            document.getElementById('reviewGradeDesc').textContent = d.gradeDesc;
+            document.getElementById('reviewInfo').textContent = d.cluePct + '%';
+            document.getElementById('reviewTurns').textContent = gameState.turnCount + '/' + MAX_TURNS;
+            // Bug#2修复：复盘满意度也改用关键动作计数
+            const reviewStars = getSatisfactionStars();
+            document.getElementById('reviewSatis').textContent = '★'.repeat(reviewStars) + '☆'.repeat(3 - reviewStars);
+
+            // F4：打开复盘时隐藏底部操作栏
+            document.getElementById('gameEndBar').style.display = 'none';
+
+            // 线索收集报告
+            const clueLabels = {
+                'clue-transfer': '转账方式',
+                'clue-amount': '借款金额',
+                'clue-iou': '借条存在',
+                'clue-iou-detail': '借条细节',
+                'clue-remark': '转账备注',
+                'clue-chat': '聊天记录',
+                'clue-debtor-status': '借款人经济状况',
+                'clue-debtor-asset': '借款人名下财产',
+                'clue-relation': '与当事人关系',
+                'clue-empathy': '共情建立',
+                'clue-risk': '风险告知',
+                'clue-action': '具体建议',
+            };
+            const iconMap = { 'unknown': '❓', 'known': '✅', 'important': '⚠️' };
+            const stateMap = { 'unknown': '未获取', 'known': '已获取', 'important': '关键线索' };
+            const clueList = document.getElementById('reviewClueList');
+            clueList.innerHTML = '';
+            Object.keys(clueLabels).forEach(id => {
+                const state = clueState[id] || 'unknown';
+                const isGot = state !== 'unknown';
+                const div = document.createElement('div');
+                div.className = 'review-clue-item ' + (isGot ? 'got' : 'missed');
+                div.innerHTML = `
+                    <span class="r-clue-icon">${iconMap[state]}</span>
+                    <span class="r-clue-label">${clueLabels[id]}</span>
+                    <span class="r-clue-status">${isGot ? stateMap[state] : '未获取'}</span>
+                `;
+                clueList.appendChild(div);
+            });
+
+            // 个性化复盘总结
+            document.getElementById('reviewSummaryText').textContent = generatePersonalizedSummary(d);
+
+            // F3：填充名词解释评价
+            const termsSection = document.getElementById('reviewTerms');
+            const termsList = document.getElementById('reviewTermsList');
+            if (termExplanations.length > 0) {
+                termsSection.style.display = 'block';
+                const correct = termExplanations.filter(e => e.isCorrect).length;
+                termsList.innerHTML = `
+                    <div style="color:#888; font-size:0.8rem; margin-bottom:10px;">
+                        解释正确率：${correct}/${termExplanations.length}
+                    </div>
+                    ${termExplanations.map(e => `
+                        <div class="review-term-item ${e.isCorrect ? 'correct' : 'incorrect'}">
+                            <span style="font-size:1rem;">${e.isCorrect ? '✅' : '❌'}</span>
+                            <div>
+                                <div class="term-name">「${e.term}」</div>
+                                <div class="term-answer">${e.playerAnswer || '<未解释>'}</div>
+                                ${!e.isCorrect ? `<div class="term-def">标准定义：${LEGAL_TERMS[e.term] || ''}</div>` : ''}
+                            </div>
+                        </div>
+                    `).join('')}
+                `;
+            } else {
+                termsSection.style.display = 'none';
+            }
+
+            document.getElementById('resultModal').classList.remove('active');
+            document.getElementById('reviewOverlay').classList.add('active');
+        }
+
+        function closeReview() {
+            document.getElementById('reviewOverlay').classList.remove('active');
+            // F4：关闭复盘后显示底部操作栏
+            document.getElementById('gameEndBar').style.display = 'flex';
+        }
+
+        function restartGame() {
+            document.getElementById('resultModal').classList.remove('active');
+            document.getElementById('reviewOverlay').classList.remove('active');
+            document.getElementById('gameMain').style.display = 'none';
+            document.getElementById('caseSelection').style.display = 'block';
+            // F4：重新开始时隐藏底部操作栏
+            document.getElementById('gameEndBar').style.display = 'none';
+            gameState = {
+                apiKey: gameState.apiKey,
+                currentCase: null,
+                turnCount: 0,
+                infoScore: 0,
+                emotionLevel: 50,
+                hasShownEmpathy: false,
+                hasExplainedRisk: false,
+                hasSuggestedAction: false,
+                empathyCount: 0,
+                professionalCount: 0,
+                courtesyCount: 0,
+                impatienceCount: 0,
+                negativeCount: 0,
+                messageHistory: [],
+                triggeredTopics: [],
+                gameOver: false,
+                pendingApproval: false,
+                proactiveUsed: false
+            };
+        }
+
+        function closeModal() {
+            document.getElementById('resultModal').classList.remove('active');
+            // F4：关闭结果弹窗后显示底部操作栏
+            document.getElementById('gameEndBar').style.display = 'flex';
+        }
+
+        // ============ 提示系统 ============
+        let hintsOpen = false;
+
+        function toggleHiddenHints() {
+            hintsOpen = !hintsOpen;
+            const container = document.getElementById('hiddenHints');
+            const btn = document.getElementById('toggleHintsBtn');
+            if (hintsOpen) {
+                container.classList.add('open');
+                btn.textContent = '🔓 折叠进阶提示';
+            } else {
+                container.classList.remove('open');
+                btn.textContent = '🔒 展开进阶提示';
+            }
+        }
+
+        function unlockAdvHint(id) {
+            const el = document.getElementById(id);
+            if (el && el.classList.contains('locked')) {
+                el.classList.remove('locked');
+                el.classList.add('unlocked');
+                const lockSpan = el.querySelector('.lock-icon');
+                if (lockSpan) lockSpan.textContent = '🔓 ';
+            }
+        }
+
+        // ============ 线索笔记本 ============
+        function resetNotebook() {
+            // 重置线索状态
+            clueState['clue-transfer'] = 'unknown';
+            clueState['clue-amount'] = 'known';
+            clueState['clue-iou'] = 'known';
+            clueState['clue-iou-detail'] = 'unknown';
+            clueState['clue-remark'] = 'unknown';
+            clueState['clue-chat'] = 'unknown';
+            clueState['clue-debtor-status'] = 'unknown';
+            clueState['clue-debtor-asset'] = 'unknown';
+            clueState['clue-relation'] = 'unknown';  // 开局未知
+            clueState['clue-empathy'] = 'unknown';
+            clueState['clue-risk'] = 'unknown';
+            clueState['clue-action'] = 'unknown';
+
+            // 重置UI
+            const resets = [
+                ['clue-amount', 'known', '✅', '20万元（构成待确认）'],
+                ['clue-transfer', 'unknown', '❓', '转账方式？'],
+                ['clue-iou', 'known', '✅', '借条（已有）'],
+                ['clue-iou-detail', 'unknown', '❓', '借条细节？'],
+                ['clue-remark', 'unknown', '❓', '转账备注？'],
+                ['clue-chat', 'unknown', '❓', '聊天记录？'],
+                ['clue-debtor-status', 'unknown', '❓', '经济状况？'],
+                ['clue-debtor-asset', 'unknown', '❓', '名下财产？'],
+                ['clue-relation', 'unknown', '❓', '与当事人关系？'],
+                ['clue-empathy', 'unknown', '❓', '共情建立'],
+                ['clue-risk', 'unknown', '❓', '风险告知'],
+                ['clue-action', 'unknown', '❓', '具体建议'],
+            ];
+            resets.forEach(([id, cls, icon, text]) => {
+                updateClue(id, cls, icon, text);
+            });
+
+            // 初始化笔记本进度条（开局30%）
+            gameState.infoScore = calculateCluePercent();
+            updateNotebookProgress();
+
+            // 重置进阶提示
+            ['adv1','adv2','adv3','adv4','adv8'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.classList.remove('unlocked');
+                    el.classList.add('locked');
+                    const lockSpan = el.querySelector('.lock-icon');
+                    if (lockSpan) lockSpan.textContent = '🔒';
+                }
+            });
+        }
+
+        function updateClue(id, status, icon, text) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.className = `clue-item ${status}`;
+            el.querySelector('.clue-icon').textContent = icon;
+            el.querySelector('.clue-text').textContent = text;
+        }
+
+        // ============ 线索状态管理 ============
+        const clueState = {
+            'clue-transfer': 'unknown',    // unknown/known/important
+            'clue-amount': 'known',        // 初始已知 +10%
+            'clue-iou': 'known',           // 初始已知 +10%
+            'clue-iou-detail': 'unknown',
+            'clue-remark': 'unknown',
+            'clue-chat': 'unknown',
+            'clue-debtor-status': 'unknown',
+            'clue-debtor-asset': 'unknown',
+            'clue-relation': 'unknown',    // 开局未知，等王丽实际说出来再打勾
+            'clue-empathy': 'unknown',
+            'clue-risk': 'unknown',
+            'clue-action': 'unknown',
+        };
+
+        function getClueScore(state) {
+            if (state === 'unknown') return 0;
+            if (state === 'important') return 5;
+            if (state === 'known') return 10;
+            return 0;
+        }
+
+        function calculateCluePercent() {
+            let total = 0;
+            Object.values(clueState).forEach(v => total += getClueScore(v));
+            return total;
+        }
+
+        function markClue(id, newState) {
+            // important 可以覆盖 known，known 可以覆盖 unknown，但同状态不降级
+            const order = { 'unknown': 0, 'known': 1, 'important': 2 };
+            if (order[newState] > order[clueState[id]]) {
+                clueState[id] = newState;
+                // 更新UI
+                const iconMap = { 'unknown': '❓', 'known': '✅', 'important': '⚠️' };
+                const textMap = {
+                    'clue-transfer': { 'unknown': '转账方式？', 'known': '微信转账', 'important': '两笔转账（12万+8万）' },
+                    'clue-amount': { 'unknown': '20万元', 'known': '20万元（构成待确认）', 'important': '20万全微信转账' },
+                    'clue-iou-detail': { 'unknown': '借条细节？', 'known': '无利息，无担保', 'important': '借条身份证号有误！' },
+                    'clue-remark': { 'unknown': '转账备注？', 'known': '转账备注已确认', 'important': '备注写"奶茶店入股款"' },
+                    'clue-chat': { 'unknown': '聊天记录？', 'known': '存在补充证据', 'important': '存在补充证据' },
+                    'clue-debtor-status': { 'unknown': '经济状况？', 'known': '手机已停机，做兼职为生', 'important': '手机已停机，做兼职为生' },
+                    'clue-debtor-asset': { 'unknown': '名下财产？', 'known': '旧车一辆（约3万）', 'important': '旧车一辆（约3万）' },
+                    'clue-relation': { 'unknown': '与当事人关系？', 'known': '同学关系', 'important': '同学关系' },
+                    'clue-empathy': { 'unknown': '共情建立', 'known': '共情已建立', 'important': '共情已建立' },
+                    'clue-risk': { 'unknown': '风险告知', 'known': '风险已告知', 'important': '风险已告知' },
+                    'clue-action': { 'unknown': '具体建议', 'known': '已给出建议', 'important': '已给出建议' },
+                };
+                updateClue(id, newState, iconMap[newState], textMap[id][newState] || '');
+            }
+        }
+
+        // ============ 笔记本更新（以AI回复为准，完全独立判断）============
+        function updateNotebook(aiResponse) {
+            const r = aiResponse;
+
+            // 共情已被触发
+            if (gameState.hasShownEmpathy) markClue('clue-empathy', 'known');
+
+            // 风险已被告知
+            if (gameState.hasExplainedRisk) {
+                markClue('clue-risk', 'known');
+                unlockAdvHint('adv2');
+            }
+
+            // 已给出具体建议
+            if (gameState.hasSuggestedAction) markClue('clue-action', 'known');
+
+            // 以下完全独立判断，不依赖triggeredTopics
+
+            // 转账出现
+            if (r.includes('微信') || r.includes('转账')) {
+                markClue('clue-transfer', 'known');
+            }
+
+            // 具体金额出现（12万/8万/两笔）
+            if (r.includes('12万') || r.includes('8万') || (r.includes('两笔') && r.includes('转账'))) {
+                markClue('clue-transfer', 'important');
+                markClue('clue-amount', 'important');
+            }
+
+            // 转账备注出现
+            if (r.includes('入股款')) {
+                markClue('clue-remark', 'important');
+                unlockAdvHint('adv1');
+            }
+
+            // 借条细节（无利息/无担保）
+            if (r.includes('无利息') || r.includes('无担保')) {
+                markClue('clue-iou-detail', 'known');
+            }
+
+            // 身份证号问题出现
+            if (r.includes('身份证') && (r.includes('写错') || r.includes('不对') || r.includes('有误'))) {
+                markClue('clue-iou-detail', 'important');
+                unlockAdvHint('adv3');
+            }
+
+            // 聊天记录出现
+            if (r.includes('聊天记录') || r.includes('截图')) {
+                markClue('clue-chat', 'known');
+            }
+
+            // 经济状况/收入
+            if (r.includes('兼职') || (r.includes('工作') && r.includes('收入'))) {
+                markClue('clue-debtor-status', 'known');
+                unlockAdvHint('adv4');
+            }
+
+            // 财产（车）
+            if (r.includes('车') || r.includes('房') || r.includes('财产')) {
+                markClue('clue-debtor-asset', 'known');
+                unlockAdvHint('adv4');
+            }
+
+            // 关系
+            if (r.includes('同学')) {
+                markClue('clue-relation', 'known');
+            }
+
+            // 更新线索百分比显示
+            gameState.infoScore = calculateCluePercent();
+        }
+
+        // ============ 法律专业名词系统（F3）============
+        // 预设名词表：名词 → 标准定义（用于评估玩家解释）
+        const LEGAL_TERMS = {
+            '民间借贷': '自然人、法人、其他组织之间进行资金融通的行为，与金融机构的贷款不同',
+            '诉讼时效': '权利人请求法院保护其民事权利的法定期限，民间借贷为3年',
+            '证据链': '多个证据相互印证、能够证明案件事实的完整证据体系',
+            '执行难': '即使胜诉判决，债务人无财产可执行，判决无法实现的风险',
+            '财产保全': '诉讼前或诉讼中申请法院查封、冻结对方财产，防止转移',
+            '利息': '借款人使用资金支付的代价，分法定利息和约定利息，有法定上限',
+            '违约金': '合同一方违约后需支付的惩罚性赔偿',
+            '举证责任': '当事人对自己的主张有提供证据证明的义务',
+            '管辖法院': '不同地区、不同类型的案件由不同级别或地区的法院受理',
+            '支付令': '债权人直接申请法院责令债务人支付的快速程序，无需起诉',
+            '律师函': '律师代表当事人发出的正式法律文书，有警告和催促作用',
+            '连带担保': '担保人与债务人共同承担连带清偿责任的担保方式'
+        };
+
+        // 名词解释记录（游戏过程中记录）
+        let termExplanations = []; // { term, playerAnswer, isCorrect, timestamp }
+        // 已高亮过的名词集合（只高亮首次出现）
+        let highlightedTerms = new Set();
+
+        // 解析AI消息中的高亮名词并渲染（仅首次出现时高亮）
+        function renderMessageWithTerms(containerEl) {
+            const contentEl = containerEl.querySelector('.message-content');
+            if (!contentEl) return;
+
+            const html = contentEl.innerHTML;
+            let modified = html;
+
+            for (const term of Object.keys(LEGAL_TERMS)) {
+                // 匹配「民间借贷」或"民间借贷"格式
+                const regex = new RegExp(`([「""]?)(${term})\\1`, 'g');
+                if (!highlightedTerms.has(term)) {
+                    // 仅首次出现时高亮
+                    const match = modified.match(regex);
+                    if (match) {
+                        highlightedTerms.add(term);
+                        modified = modified.replace(regex, `<span class="legal-term" data-term="${term}" onclick="showTermExplain('${term}', this)">${term}</span>`);
+                    }
+                }
+            }
+
+            if (modified !== html) {
+                contentEl.innerHTML = modified;
+            }
+        }
+
+        // 玩家点击名词，弹出解释框
+        function showTermExplain(term, el) {
+            // 如果已经解释过，显示结果
+            const existing = termExplanations.find(e => e.term === term);
+            if (existing) {
+                showTermResult(term, existing.isCorrect);
+                return;
+            }
+
+            // 弹出解释输入框
+            const overlay = document.createElement('div');
+            overlay.id = 'termExplainOverlay';
+            overlay.style.cssText = `
+                position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+                background: rgba(0,0,0,0.7); z-index: 3000;
+                display: flex; justify-content: center; align-items: center;
+            `;
+            overlay.innerHTML = `
+                <div style="background: linear-gradient(160deg,#1a1a2e,#16213e); border-radius:16px; padding:28px 32px; max-width:440px; width:90%; border:1px solid rgba(255,215,0,0.3); box-shadow: 0 0 40px rgba(255,215,0,0.1);">
+                    <div style="color:#ffd700; font-size:1.1rem; font-weight:bold; margin-bottom:8px;">📖 请解释法律名词</div>
+                    <div style="color:#ffd700; font-size:1.3rem; font-weight:bold; margin-bottom:16px;">「${term}」</div>
+                    <div style="color:#888; font-size:0.82rem; margin-bottom:14px;">用一句话解释这个词的含义（不影响游戏胜负）</div>
+                    <textarea id="termInput" rows="3" style="width:100%; background:rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.2); border-radius:8px; color:#fff; padding:10px 14px; font-size:0.9rem; resize:none; font-family:inherit; box-sizing:border-box;" placeholder="请输入你的解释..."></textarea>
+                    <div style="color:#666; font-size:0.75rem; margin-top:6px; margin-bottom:16px;">* 此题不计入游戏胜负，仅影响复盘评价</div>
+                    <div style="display:flex; gap:10px; justify-content:flex-end;">
+                        <button onclick="closeTermExplain(false)" style="padding:8px 18px; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.2); border-radius:8px; color:#aaa; cursor:pointer; font-size:0.88rem;">跳过</button>
+                        <button onclick="submitTermExplain('${term}')" style="padding:8px 18px; background:linear-gradient(135deg,#ffd700,#ff8c00); border:none; border-radius:8px; color:#1a1a2e; font-weight:bold; cursor:pointer; font-size:0.88rem;">确认</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+
+            // 自动聚焦输入框
+            setTimeout(() => {
+                const input = document.getElementById('termInput');
+                if (input) input.focus();
+            }, 100);
+
+            // 回车提交（Shift+Enter换行）
+            document.getElementById('termInput').onkeydown = function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    submitTermExplain(term);
+                }
+            };
+        }
+
+        function submitTermExplain(term) {
+            const input = document.getElementById('termInput');
+            const answer = input ? input.value.trim() : '';
+            const isCorrect = evaluateTermExplanation(term, answer);
+            termExplanations.push({ term, playerAnswer: answer, isCorrect });
+            closeTermExplain(true);
+            showTermResult(term, isCorrect);
+        }
+
+        function closeTermExplain(confirmed) {
+            const overlay = document.getElementById('termExplainOverlay');
+            if (overlay) overlay.remove();
+        }
+
+        // 评估玩家解释：关键词匹配
+        function evaluateTermExplanation(term, answer) {
+            if (!answer) return false;
+            const keyPoints = {
+                '民间借贷': ['自然人', '资金融通', '非金融机构', '民间'],
+                '诉讼时效': ['期限', '3年', '请求保护', '法定期限', '时效'],
+                '证据链': ['相互印证', '证明', '完整', '体系'],
+                '执行难': ['胜诉', '拿不到钱', '无财产', '无法实现'],
+                '财产保全': ['查封', '冻结', '防止转移', '诉讼'],
+                '利息': ['使用代价', '支付', '利率', '资金使用费'],
+                '违约金': ['违约', '赔偿', '惩罚'],
+                '举证责任': ['提供证据', '证明', '主张'],
+                '管辖法院': ['受理', '级别', '地区', '受理法院'],
+                '支付令': ['责令支付', '快速', '无需起诉', '督促'],
+                '律师函': ['律师', '正式', '警告', '催促'],
+                '连带担保': ['连带', '共同承担', '担保人', '清偿']
+            };
+            const keywords = keyPoints[term] || [];
+            if (keywords.length === 0) return answer.length >= 5;
+            return keywords.some(k => answer.includes(k));
+        }
+
+        function showTermResult(term, isCorrect) {
+            const def = LEGAL_TERMS[term] || '';
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+                background: ${isCorrect ? 'rgba(39,174,96,0.95)' : 'rgba(230,126,34,0.95)'};
+                color: #fff; padding: 12px 20px; border-radius: 10px; font-size: 0.88rem;
+                z-index: 4000; max-width: 360px; text-align: center; line-height: 1.5;
+                box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            `;
+            toast.innerHTML = `
+                <div style="font-weight:bold; margin-bottom:4px;">${isCorrect ? '✅ 解释正确' : '⚠️ 解释偏差'}</div>
+                <div style="font-size:0.8rem; opacity:0.85;">标准定义：${def}</div>
+            `;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 4000);
+        }
+
+        // ============ 情绪系统（F1重构）============
+        // 情绪值 0~100，初始50
+        // 阶段：崩溃(0-15) → 焦急(16-30) → 紧张(31-50) → 平静(51-65) → 放松(66-80) → 信任(81-100)
+        const EMOTION_STAGES = [
+            { max: 15, label: '崩溃', class: 'mood-collapse', icon: '😡' },
+            { max: 30, label: '焦急', class: 'mood-urgent', icon: '😰' },
+            { max: 50, label: '紧张', class: 'mood-nervous', icon: '😟' },
+            { max: 65, label: '平静', class: 'mood-neutral', icon: '😐' },
+            { max: 80, label: '放松', class: 'mood-relaxed', icon: '😊' },
+            { max: 100, label: '信任', class: 'mood-trusting', icon: '💜' },
+        ];
+
+        function updateEmotionDisplay() {
+            const moodEl = document.getElementById('clientMood');
+            const moodBar = document.getElementById('emotionBar');
+            if (!moodEl) return;
+
+            const val = gameState.emotionLevel;
+            const stage = EMOTION_STAGES.find(s => val <= s.max) || EMOTION_STAGES[EMOTION_STAGES.length - 1];
+
+            moodEl.className = `client-mood ${stage.class}`;
+            moodEl.textContent = `${stage.icon} ${stage.label}`;
+
+            if (moodBar) {
+                moodBar.style.width = val + '%';
+                // 颜色随情绪变化
+                if (val <= 15) moodBar.style.background = '#e74c3c';
+                else if (val <= 30) moodBar.style.background = '#e67e22';
+                else if (val <= 50) moodBar.style.background = '#f39c12';
+                else if (val <= 65) moodBar.style.background = '#2ecc71';
+                else if (val <= 80) moodBar.style.background = '#27ae60';
+                else moodBar.style.background = '#1abc9c';
+            }
+        }
+
+        // 旧 detectEmotion 兼容（现在由王丽AI回复触发，辅助参考）
+        function detectEmotion(response) {
+            // 不再主导UI，UI完全由 updateEmotionDisplay 根据数值驱动
+            // 此函数仅用于王丽AI回复中检测其情绪词（用于B3等）
+        }
+
+        // ============ AI情绪词解析（F1增强）============
+        // 从AI回复的括号内容中提取情绪关键词，实时调整情绪条
+        function parseAIEmotion(response) {
+            // 提取括号内容（动作/神态描写）
+            const bracketMatch = response.match(/（[^）]+）/g);
+            if (!bracketMatch) return;
+
+            const bracketText = bracketMatch.join('');
+            let delta = 0;
+            const reasons = [];
+
+            // 负面情绪词
+            const negativePatterns = [
+                { pattern: /颤抖|发抖|声音发颤/, delta: -8, label: '声音颤抖' },
+                { pattern: /委屈|眼眶红|眼泪|泪/, delta: -10, label: '委屈想哭' },
+                { pattern: /站起来|摔|冲出门|转身|捂脸|低头/, delta: -6, label: '激动动作' },
+                { pattern: /叹气|沉默|抱臂|半.*没说话/, delta: -5, label: '不满/沉默' },
+                { pattern: /翻着借条|表情紧张|看手机|犹豫/, delta: -3, label: '紧张不安' },
+                { pattern: /笑了笑|点头|站起来.*递|递.*手机/, delta: +5, label: '情绪转好' },
+            ];
+
+            // 遍历检测
+            for (const item of negativePatterns) {
+                if (item.pattern.test(bracketText)) {
+                    delta += item.delta;
+                    reasons.push(item.label);
+                }
+            }
+
+            // 有变化才更新
+            if (delta !== 0) {
+                modifyEmotion(delta);
+                // 同步更新UI
+                setTimeout(() => updateEmotionDisplay(), 100);
+                setTimeout(() => updateScoreDisplay(), 100);
+            }
+        }
+
+        // B3：王丽主动透露机制
+        // 在王丽回复后，若特定条件满足，主动追加一条信息
+        function triggerProactiveDisclosure(aiResponse) {
+            if (gameState.proactiveUsed || gameState.gameOver) return;
+
+            const r = aiResponse;
+
+            // 条件A：提到转账但没提具体金额 → 主动补充两笔数字
+            if ((r.includes('微信') || r.includes('转账')) && !r.includes('12万') && !r.includes('8万') &&
+                clueState['clue-transfer'] !== 'important' && gameState.turnCount >= 1) {
+                gameState.proactiveUsed = true;
+                setTimeout(() => {
+                    const extraMsg = '（王丽翻出手机看了一眼）对了，金额我刚才没说全——第一笔是12万，第二笔是8万，你要不要记一下？';
+                    addMessage('client', extraMsg);
+                    gameState.messageHistory.push({ role: 'assistant', content: extraMsg });
+                    updateNotebook(extraMsg);
+                    modifyEmotion(EMOTION_DELTA.proactiveDisclosure); // 王丽感到被重视
+                    updateEmotionDisplay();
+                }, 500);
+                return;
+            }
+
+            // 条件B：问了借条细节且情绪放松 → 主动提及身份证号问题
+            if ((r.includes('无利息') || r.includes('无担保')) && !r.includes('身份证') &&
+                clueState['clue-iou-detail'] !== 'important' && gameState.emotionLevel >= 50) {
+                gameState.proactiveUsed = true;
+                setTimeout(() => {
+                    const extraMsg = '（王丽低头翻出借条，表情有些紧张）你等等……这上面李强的身份证号，好像有个数字写错了，你帮我看看？';
+                    addMessage('client', extraMsg);
+                    gameState.messageHistory.push({ role: 'assistant', content: extraMsg });
+                    updateNotebook(extraMsg);
+                    modifyEmotion(EMOTION_DELTA.proactiveDisclosure);
+                    updateEmotionDisplay();
+                }, 500);
+            }
+        }
+
+        // 键盘发送
+        document.getElementById('userInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // 页面加载
+        window.onload = function() {
+            if (window.location.protocol === 'file:') {
+                document.getElementById('apiKey').placeholder = '⚠️ 请先运行"启动游戏.bat"';
+            }
+            const savedKey = localStorage.getItem('kimiApiKey');
+            if (savedKey) {
+                document.getElementById('apiKey').value = savedKey;
+                if (window.location.protocol !== 'file:') {
+                    document.getElementById('settingsPanel').style.display = 'none';
+                    document.getElementById('gameArea').classList.add('active');
+                }
+            }
+        };
+    </script>
+</body>
+</html>
